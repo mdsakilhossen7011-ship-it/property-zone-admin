@@ -502,7 +502,7 @@ function renderMembers(){
    const confirmPin=prompt("Enter the same 6-digit PIN again to confirm:");
    if(confirmPin===null)return;
    if(confirmPin!==newPin){memberStatus.textContent="PIN confirmation does not match. No changes were saved.";return;}
-   if(!crypto?.subtle){memberStatus.textContent="This browser does not support secure PIN hashing.";return;}
+   if(!window.crypto?.subtle){memberStatus.textContent="This browser does not support secure PIN hashing.";return;}
    resetPin.disabled=true;resetPin.textContent="Saving…";
    try{
     const salt=crypto.getRandomValues(new Uint8Array(16));
