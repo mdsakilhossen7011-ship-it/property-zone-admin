@@ -494,8 +494,38 @@ function renderMembers(){
   const actions=document.createElement("div");actions.style.cssText="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end";
   const adjust=document.createElement("button");adjust.className="btn";adjust.type="button";adjust.textContent="Adjust Balance";
   adjust.addEventListener("click",()=>{const select=document.getElementById("manualCreditMember");select.value=m.uid;updateManualCreditPreview();document.getElementById("manualBalanceReason").focus();document.getElementById("walletTools").scrollIntoView({behavior:"smooth",block:"start"});});
-  const resetPin=document.createElement("button");resetPin.className="btn";resetPin.type="button";resetPin.textContent="Reset Withdraw PIN";
-  resetPin.addEventListener("click",async()=>{if(!confirm("Reset this member's Withdraw PIN? Their current PIN will stop working and they must set a new 6-digit PIN from their account menu."))return;resetPin.disabled=true;try{const next=Math.max(0,Number(m.withdrawPinResetVersion||0))+1;await updateDoc(doc(db,"members",m.uid),{withdrawPinResetVersion:next,withdrawPinResetAt:serverTimestamp(),updatedAt:serverTimestamp()});m.withdrawPinResetVersion=next;await writeActivity("Reset member Withdraw PIN",m.email||m.uid);memberStatus.textContent="Withdraw PIN reset. The member must set a new 6-digit PIN.";resetPin.textContent="PIN Reset";}catch(e){memberStatus.textContent="PIN reset failed: "+e.message;}finally{resetPin.disabled=false;}});
+  const resetPin=document.createElement("button");resetPin.className="btn";resetPin.type="button";resetPin.textContent="Change Withdraw PIN";
+  resetPin.addEventListener("click",async()=>{
+   const newPin=prompt("Set a new 6-digit Withdraw PIN for "+(m.name||m.email||m.uid)+". Enter digits only:");
+   if(newPin===null)return;
+   if(!/^[0-9]{6}$/.test(newPin)){memberStatus.textContent="PIN must contain exactly 6 digits.";return;}
+   const confirmPin=prompt("Enter the same 6-digit PIN again to confirm:");
+   if(confirmPin===null)return;
+   if(confirmPin!==newPin){memberStatus.textContent="PIN confirmation does not match. No changes were saved.";return;}
+   if(!crypto?.subtle){memberStatus.textContent="This browser does not support secure PIN hashing.";return;}
+   resetPin.disabled=true;resetPin.textContent="Saving…";
+   try{
+    const salt=crypto.getRandomValues(new Uint8Array(16));
+    const material=await crypto.subtle.importKey("raw",new TextEncoder().encode(newPin),"PBKDF2",false,["deriveBits"]);
+    const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:150000,hash:"SHA-256"},material,256);
+    const saltHex=Array.from(salt).map(v=>v.toString(16).padStart(2,"0")).join("");
+    const hashHex=Array.from(new Uint8Array(bits)).map(v=>v.toString(16).padStart(2,"0")).join("");
+    const next=Math.max(0,Number(m.withdrawPinResetVersion||0))+1;
+    await updateDoc(doc(db,"members",m.uid),{
+     withdrawPinHash:{salt:saltHex,hash:hashHex},
+     withdrawPinUpdatedAt:serverTimestamp(),
+     withdrawPinUpdatedBy:auth.currentUser?.uid||"",
+     withdrawPinResetVersion:next,
+     withdrawPinResetAt:serverTimestamp(),
+     updatedAt:serverTimestamp()
+    });
+    m.withdrawPinHash={salt:saltHex,hash:hashHex};m.withdrawPinResetVersion=next;
+    await writeActivity("Changed member Withdraw PIN",m.email||m.uid);
+    memberStatus.textContent="New Withdraw PIN saved. The member can use it immediately.";
+    resetPin.textContent="PIN Changed";
+   }catch(e){memberStatus.textContent="Could not change Withdraw PIN: "+e.message;resetPin.textContent="Change Withdraw PIN";}
+   finally{resetPin.disabled=false;}
+  });
   const action=document.createElement("button");action.className="btn";action.type="button";action.textContent=m.status==="active"?"Deactivate":"Activate";
   action.addEventListener("click",async()=>{action.disabled=true;try{const next=m.status==="active"?"inactive":"active";await updateDoc(doc(db,"members",m.uid),{status:next,updatedAt:serverTimestamp()});const code=String(m.referralCode||"").trim().toUpperCase();if(code){await setDoc(doc(db,"referralCodes",code),{code,active:next==="active",updatedAt:serverTimestamp()},{merge:true});}await writeActivity(next==="active"?"Activated member":"Deactivated member",m.email||m.uid);await loadMembers();await loadReferrals();await loadActivity();await loadAdminOverview();}catch(e){memberStatus.textContent="Status update failed: "+e.message;action.disabled=false;}});
   info.append(name,email,phone,uid,balance,status);actions.append(adjust,resetPin,action);row.append(info,actions);memberList.appendChild(row);
