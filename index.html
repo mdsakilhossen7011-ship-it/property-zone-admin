@@ -506,13 +506,28 @@ function renderMembers(){
    if(reason===null)return;if(!reason.trim()){memberStatus.textContent="A reason is required. No changes were saved.";return;}
    healthAdjust.disabled=true;healthAdjust.textContent="Saving…";
    try{
-    await updateDoc(doc(db,"members",m.uid),{healthScore:next,healthPreviousScore:current,healthReason:reason.trim().slice(0,500),healthUpdatedAt:serverTimestamp(),healthUpdatedBy:auth.currentUser?.uid||"",updatedAt:serverTimestamp()});
-    m.healthScore=next;health.textContent="Customer Health: "+next+"%";
+    const memberRef=doc(db,"members",m.uid);
+    const historyEntry={from:current,to:next,reason:reason.trim().slice(0,500),changedAt:new Date().toISOString(),adminUid:auth.currentUser?.uid||"",adminEmail:auth.currentUser?.email||""};
+    await runTransaction(db,async tx=>{
+     const fresh=await tx.get(memberRef);
+     if(!fresh.exists())throw new Error("Member record no longer exists.");
+     const data=fresh.data()||{},history=Array.isArray(data.healthHistory)?data.healthHistory:[];
+     const actualCurrent=Math.max(0,Math.min(100,Number(data.healthScore??100)||0));
+     if(actualCurrent!==current)throw new Error("This member's health changed elsewhere. Refresh the member list and try again.");
+     tx.update(memberRef,{healthScore:next,healthPreviousScore:current,healthReason:historyEntry.reason,healthHistory:[...history,historyEntry].slice(-50),healthUpdatedAt:serverTimestamp(),healthUpdatedBy:historyEntry.adminUid,updatedAt:serverTimestamp()});
+    });
+    m.healthScore=next;m.healthReason=historyEntry.reason;m.healthHistory=[...(Array.isArray(m.healthHistory)?m.healthHistory:[]),historyEntry].slice(-50);health.textContent="Customer Health: "+next+"%";
     await writeActivity("Updated Customer Health",(m.email||m.uid)+" · "+current+"% → "+next+"% · "+reason.trim().slice(0,300));
     memberStatus.textContent="Customer Health updated: "+current+"% → "+next+"%. Reason saved for support/admin reference.";
     healthAdjust.textContent="Health Updated";await loadMembers();await loadActivity();
    }catch(e){memberStatus.textContent="Could not update Customer Health: "+e.message;healthAdjust.textContent="Adjust Health";}
    finally{healthAdjust.disabled=false;}
+  });
+  const healthHistory=document.createElement("button");healthHistory.className="btn";healthHistory.type="button";healthHistory.textContent="Health History";
+  healthHistory.addEventListener("click",()=>{
+   const history=Array.isArray(m.healthHistory)?m.healthHistory:[];
+   const lines=history.slice().reverse().map((h,i)=>(i+1)+". "+(h.from??"—")+"% → "+(h.to??"—")+"% · "+(h.reason||"No reason")+(h.changedAt?" · "+new Date(h.changedAt).toLocaleString():"")+(h.adminEmail?" · "+h.adminEmail:""));
+   alert(lines.length?"Customer Health history (latest first):\\n\\n"+lines.join("\\n"):"No health changes have been recorded for this member yet.");
   });
   const resetPin=document.createElement("button");resetPin.className="btn";resetPin.type="button";resetPin.textContent="Change Withdraw PIN";
   resetPin.addEventListener("click",async()=>{
@@ -548,7 +563,7 @@ function renderMembers(){
   });
   const action=document.createElement("button");action.className="btn";action.type="button";action.textContent=m.status==="active"?"Deactivate":"Activate";
   action.addEventListener("click",async()=>{action.disabled=true;try{const next=m.status==="active"?"inactive":"active";await updateDoc(doc(db,"members",m.uid),{status:next,updatedAt:serverTimestamp()});const code=String(m.referralCode||"").trim().toUpperCase();if(code){await setDoc(doc(db,"referralCodes",code),{code,active:next==="active",updatedAt:serverTimestamp()},{merge:true});}await writeActivity(next==="active"?"Activated member":"Deactivated member",m.email||m.uid);await loadMembers();await loadReferrals();await loadActivity();await loadAdminOverview();}catch(e){memberStatus.textContent="Status update failed: "+e.message;action.disabled=false;}});
-  info.append(name,email,phone,uid,balance,health,status);actions.append(adjust,healthAdjust,resetPin,action);row.append(info,actions);memberList.appendChild(row);
+  info.append(name,email,phone,uid,balance,health,status);actions.append(adjust,healthAdjust,healthHistory,resetPin,action);row.append(info,actions);memberList.appendChild(row);
  });
 }
 async function loadMembers(){
