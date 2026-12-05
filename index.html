@@ -527,7 +527,7 @@ function renderMembers(){
   healthHistory.addEventListener("click",()=>{
    const history=Array.isArray(m.healthHistory)?m.healthHistory:[];
    const lines=history.slice().reverse().map((h,i)=>(i+1)+". "+(h.from??"—")+"% → "+(h.to??"—")+"% · "+(h.reason||"No reason")+(h.changedAt?" · "+new Date(h.changedAt).toLocaleString():"")+(h.adminEmail?" · "+h.adminEmail:""));
-   alert(lines.length?"Customer Health history (latest first):\\n\\n"+lines.join("\\n"):"No health changes have been recorded for this member yet.");
+   alert(lines.length?"Customer Health history (latest first):\n\n"+lines.join("\n"):"No health changes have been recorded for this member yet.");
   });
   const resetPin=document.createElement("button");resetPin.className="btn";resetPin.type="button";resetPin.textContent="Change Withdraw PIN";
   resetPin.addEventListener("click",async()=>{
