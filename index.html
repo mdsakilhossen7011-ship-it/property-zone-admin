@@ -28,12 +28,12 @@ button,input,textarea{font:inherit}.shell{min-height:100vh}.sidebar{position:fix
   <div class="navlabel">WORKSPACE</div>
   <a class="active" href="#overview" onclick="activate(this)"><span class="ico">◈</span>Overview</a>
   <div class="navlabel">MANAGE YOUR PLATFORM</div>
-  <a href="#members" onclick="activate(this)"><span class="ico">♙</span>Members</a>
-  <a href="#properties" onclick="activate(this)"><span class="ico">⌂</span>Properties</a>
-  <a href="#offers" onclick="activate(this)"><span class="ico">✧</span>Offers & Promotions</a>
+  <a href="#memberManager" onclick="activate(this)"><span class="ico">♙</span>Members</a>
+  <a href="property.html"><span class="ico">⌂</span>Properties</a>
+  <a href="#offerManager" onclick="activate(this)"><span class="ico">✧</span>Offers & Promotions</a>
   <a href="#walletTools" onclick="activate(this)"><span class="ico">◇</span>Package & Wallet Tools</a>
   <a href="#notices" onclick="activate(this)"><span class="ico">▤</span>Send Notice</a>
-  <a href="#commission" onclick="activate(this)"><span class="ico">◇</span>Referrals & Commission</a>
+  <a href="#commissionManager" onclick="activate(this)"><span class="ico">◇</span>Referrals & Commission</a>
   <a href="https://admin.prologisincpld.com/mystery-box/"><span class="ico">🎁</span>Mystery Box Control ↗</a>
   <div class="navlabel">INSIGHTS & SYSTEM</div>
   <a href="#activity" onclick="activate(this)"><span class="ico">◷</span>Activity Log</a>
@@ -233,7 +233,7 @@ function closeMenu(fromPop=false){
 function activate(link){
  document.querySelectorAll(".nav a").forEach(a=>a.classList.remove("active"));
  link.classList.add("active");
- closeMenu();
+ closeMenu(true);
 }
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu();});
 window.addEventListener("popstate",()=>{if(document.getElementById("sidebar").classList.contains("open"))closeMenu(true);});
