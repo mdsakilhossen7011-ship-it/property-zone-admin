@@ -490,46 +490,37 @@ function renderMembers(){
   const phone=document.createElement("div");phone.className="fineprint";phone.textContent="Phone: "+(m.phoneNumber||"Not provided");
   const uid=document.createElement("div");uid.className="fineprint";uid.textContent="Member ID: "+(m.publicId||"Not assigned");
   const balance=document.createElement("div");balance.className="fineprint";balance.style.color="#ffe2a0";balance.style.fontWeight="800";balance.textContent="Main Wallet: "+(m.walletBalanceBDT===null?"Needs review":"৳"+Number(m.walletBalanceBDT||0).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2}));
-  const health=document.createElement("div");health.className="fineprint";health.style.color="#9ee5b5";health.style.fontWeight="800";health.textContent="Customer Health: "+Math.max(0,Math.min(100,Number(m.healthScore??100)||0))+"%";
-  const status=document.createElement("div");status.className="fineprint";status.textContent="Status: "+(m.status||"unknown");
-  const actions=document.createElement("div");actions.style.cssText="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end";
-  const adjust=document.createElement("button");adjust.className="btn";adjust.type="button";adjust.textContent="Adjust Balance";
-  adjust.addEventListener("click",()=>{const select=document.getElementById("manualCreditMember");select.value=m.uid;updateManualCreditPreview();document.getElementById("manualBalanceReason").focus();document.getElementById("walletTools").scrollIntoView({behavior:"smooth",block:"start"});});
-  const healthAdjust=document.createElement("button");healthAdjust.className="btn";healthAdjust.type="button";healthAdjust.textContent="Adjust Health";
-  healthAdjust.addEventListener("click",async()=>{
-   const current=Math.max(0,Math.min(100,Number(m.healthScore??100)||0));
-   const raw=prompt("Set Customer Health from 0 to 100 for "+(m.name||m.email||m.uid)+". Current: "+current+"%",String(current));
-   if(raw===null)return;const next=Number(raw);
-   if(!Number.isInteger(next)||next<0||next>100){memberStatus.textContent="Health must be a whole number from 0 to 100.";return;}
-   if(next===current){memberStatus.textContent="Health is unchanged.";return;}
-   const reason=prompt("Why is this customer's health changing? This reason is kept for admin/support reference:");
-   if(reason===null)return;if(!reason.trim()){memberStatus.textContent="A reason is required. No changes were saved.";return;}
-   healthAdjust.disabled=true;healthAdjust.textContent="Saving…";
-   try{
-    const memberRef=doc(db,"members",m.uid);
-    const historyEntry={from:current,to:next,reason:reason.trim().slice(0,500),changedAt:new Date().toISOString(),adminUid:auth.currentUser?.uid||"",adminEmail:auth.currentUser?.email||""};
-    await runTransaction(db,async tx=>{
-     const fresh=await tx.get(memberRef);
-     if(!fresh.exists())throw new Error("Member record no longer exists.");
-     const data=fresh.data()||{},history=Array.isArray(data.healthHistory)?data.healthHistory:[];
-     const actualCurrent=Math.max(0,Math.min(100,Number(data.healthScore??100)||0));
-     if(actualCurrent!==current)throw new Error("This member's health changed elsewhere. Refresh the member list and try again.");
-     tx.update(memberRef,{healthScore:next,healthPreviousScore:current,healthReason:historyEntry.reason,healthHistory:[...history,historyEntry].slice(-50),healthUpdatedAt:serverTimestamp(),healthUpdatedBy:historyEntry.adminUid,updatedAt:serverTimestamp()});
-    });
-    m.healthScore=next;m.healthReason=historyEntry.reason;m.healthHistory=[...(Array.isArray(m.healthHistory)?m.healthHistory:[]),historyEntry].slice(-50);health.textContent="Customer Health: "+next+"%";
-    await writeActivity("Updated Customer Health",(m.email||m.uid)+" · "+current+"% → "+next+"% · "+reason.trim().slice(0,300));
-    memberStatus.textContent="Customer Health updated: "+current+"% → "+next+"%. Reason saved for support/admin reference.";
-    healthAdjust.textContent="Health Updated";await loadMembers();await loadActivity();
-   }catch(e){memberStatus.textContent="Could not update Customer Health: "+e.message;healthAdjust.textContent="Adjust Health";}
-   finally{healthAdjust.disabled=false;}
-  });
-  const healthHistory=document.createElement("button");healthHistory.className="btn";healthHistory.type="button";healthHistory.textContent="Health History";
-  healthHistory.addEventListener("click",()=>{
-   const history=Array.isArray(m.healthHistory)?m.healthHistory:[];
-   const lines=history.slice().reverse().map((h,i)=>(i+1)+". "+(h.from??"—")+"% → "+(h.to??"—")+"% · "+(h.reason||"No reason")+(h.changedAt?" · "+new Date(h.changedAt).toLocaleString():"")+(h.adminEmail?" · "+h.adminEmail:""));
-   alert(lines.length?"Customer Health history (latest first):\n\n"+lines.join("\n"):"No health changes have been recorded for this member yet.");
-  });
-  const resetPin=document.createElement("button");resetPin.className="btn";resetPin.type="button";resetPin.textContent="Change Withdraw PIN";
+  const health=document.createElement("button");health.type="button";health.className="fineprint";health.style.cssText="color:#9ee5b5;font-weight:800;background:transparent;border:0;padding:0;text-align:left;cursor:pointer";health.textContent="Customer Health: "+Math.max(0,Math.min(100,Number(m.healthScore??100)||0))+"% · Click to change";
+   health.addEventListener("click",async()=>{
+    const current=Math.max(0,Math.min(100,Number(m.healthScore??100)||0));
+    const raw=prompt("Set Customer Health from 0 to 100 for "+(m.name||m.email||m.uid)+". Current: "+current+"%",String(current));
+    if(raw===null)return;
+    const next=Number(raw);
+    if(!Number.isInteger(next)||next<0||next>100){memberStatus.textContent="Health must be a whole number from 0 to 100.";return;}
+    if(next===current){memberStatus.textContent="Health is unchanged.";return;}
+    health.disabled=true;health.textContent="Saving Customer Health…";
+    try{
+     const memberRef=doc(db,"members",m.uid);
+     await runTransaction(db,async tx=>{
+      const fresh=await tx.get(memberRef);
+      if(!fresh.exists())throw new Error("Member record no longer exists.");
+      const data=fresh.data()||{};
+      const actualCurrent=Math.max(0,Math.min(100,Number(data.healthScore??100)||0));
+      if(actualCurrent!==current)throw new Error("This member's health changed elsewhere. Refresh the member list and try again.");
+      tx.update(memberRef,{healthScore:next,healthPreviousScore:current,healthUpdatedAt:serverTimestamp(),healthUpdatedBy:auth.currentUser?.uid||"",updatedAt:serverTimestamp()});
+     });
+     m.healthScore=next;
+     await writeActivity("Updated Customer Health",(m.email||m.uid)+" · "+current+"% → "+next+"%");
+     memberStatus.textContent="Customer Health updated: "+current+"% → "+next+"%.";
+     await loadMembers();await loadActivity();
+    }catch(e){memberStatus.textContent="Could not update Customer Health: "+e.message;health.textContent="Customer Health: "+current+"% · Click to change";}
+    finally{health.disabled=false;}
+   });
+   const status=document.createElement("div");status.className="fineprint";status.textContent="Status: "+(m.status||"unknown");
+   const actions=document.createElement("div");actions.style.cssText="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end";
+   const adjust=document.createElement("button");adjust.className="btn";adjust.type="button";adjust.textContent="Adjust Balance";
+   adjust.addEventListener("click",()=>{const select=document.getElementById("manualCreditMember");select.value=m.uid;updateManualCreditPreview();document.getElementById("manualBalanceReason").focus();document.getElementById("walletTools").scrollIntoView({behavior:"smooth",block:"start"});});
+   const resetPin=document.createElement("button");resetPin.className="btn";resetPin.type="button";resetPin.textContent="Change Withdraw PIN";
   resetPin.addEventListener("click",async()=>{
    const newPin=prompt("Set a new 6-digit Withdraw PIN for "+(m.name||m.email||m.uid)+". Enter digits only:");
    if(newPin===null)return;
@@ -563,7 +554,7 @@ function renderMembers(){
   });
   const action=document.createElement("button");action.className="btn";action.type="button";action.textContent=m.status==="active"?"Deactivate":"Activate";
   action.addEventListener("click",async()=>{action.disabled=true;try{const next=m.status==="active"?"inactive":"active";await updateDoc(doc(db,"members",m.uid),{status:next,updatedAt:serverTimestamp()});const code=String(m.referralCode||"").trim().toUpperCase();if(code){await setDoc(doc(db,"referralCodes",code),{code,active:next==="active",updatedAt:serverTimestamp()},{merge:true});}await writeActivity(next==="active"?"Activated member":"Deactivated member",m.email||m.uid);await loadMembers();await loadReferrals();await loadActivity();await loadAdminOverview();}catch(e){memberStatus.textContent="Status update failed: "+e.message;action.disabled=false;}});
-  info.append(name,email,phone,uid,balance,health,status);actions.append(adjust,healthAdjust,healthHistory,resetPin,action);row.append(info,actions);memberList.appendChild(row);
+  info.append(name,email,phone,uid,balance,health,status);actions.append(adjust,resetPin,action);row.append(info,actions);memberList.appendChild(row);
  });
 }
 async function loadMembers(){
