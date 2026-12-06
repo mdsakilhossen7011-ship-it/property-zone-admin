@@ -566,18 +566,37 @@ function renderMembers(){
 async function loadMembers(){
  memberStatus.textContent="Loading members and wallet balances…";
  try{
-  const [snap,mappingSnap,walletSnap,settingsSnap]=await Promise.all([getDocs(collection(db,"members")),getDocs(collection(db,"publicUserIds")),getDocs(collection(db,"wallets")),getDoc(doc(db,"siteSettings","wallet"))]);
+  const [snap,mappingSnap,walletSnap]=await Promise.all([
+   getDocs(collection(db,"members")),
+   getDocs(collection(db,"publicUserIds")),
+   getDocs(collection(db,"wallets"))
+  ]);
   const ids=new Map(mappingSnap.docs.map(d=>[d.id,String(d.data().publicId||"")]));
   const wallets=new Map(walletSnap.docs.map(d=>[d.id,d.data()]));
-  const rate=Number(settingsSnap.exists()?settingsSnap.data().exchangeRateBDT||0:0);
   memberRecords=snap.docs.map(d=>{
-   const wallet=wallets.get(d.id)||null;let balance=0;
-   if(wallet&&wallet.depositBalanceBDT!==undefined){balance=Number(wallet.depositBalanceBDT);if(!Number.isFinite(balance)||balance<0)balance=null;}
-   return {uid:d.id,...d.data(),publicId:ids.get(d.id)||"",walletBalanceBDT:balance};
+   const wallet=wallets.get(d.id)||null;
+   let balance=0;
+   if(wallet&&wallet.depositBalanceBDT!==undefined){
+    balance=Number(wallet.depositBalanceBDT);
+    if(!Number.isFinite(balance)||balance<0)balance=null;
+   }
+   return {
+    uid:d.id,
+    ...d.data(),
+    publicId:ids.get(d.id)||"",
+    walletBalanceBDT:balance
+   };
   });
-  for(const member of memberRecords){if(!/^\d{7}$/.test(member.publicId)){member.publicId=await ensureAdminPublicId(member.uid);}}
-  renderMembers();renderManualCreditMembers();updateManualCreditPreview();
- }catch(e){memberStatus.textContent="Could not load members and balances: "+e.message;memberList.textContent="Check Firestore Rules and admin permissions.";}
+  // Missing/invalid public IDs must never block the member directory.
+  // renderMembers() already displays "Not assigned" for missing IDs.
+  renderMembers();
+  renderManualCreditMembers();
+  updateManualCreditPreview();
+ }catch(e){
+  console.error("Member loading failed:",e);
+  memberStatus.textContent="Could not load members and balances: "+e.message;
+  memberList.textContent="Check Firestore Rules and admin permissions.";
+ }
 }
 document.getElementById("memberSearch").addEventListener("input",renderMembers);
 document.getElementById("refreshMembers").addEventListener("click",loadMembers);
