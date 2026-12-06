@@ -494,7 +494,6 @@ function renderMembers(){
   const email=document.createElement("div");email.className="fineprint";email.textContent=m.email||"No email";
   const phone=document.createElement("div");phone.className="fineprint";phone.textContent="Phone: "+(m.phoneNumber||"Not provided");
   const uid=document.createElement("div");uid.className="fineprint";uid.textContent="Member ID: "+(m.publicId||"Not assigned");
-  const firebaseUid=document.createElement("div");firebaseUid.className="fineprint member-firebase-uid";firebaseUid.textContent="Firebase UID: "+(m.uid||"UID unavailable");
   const balance=document.createElement("div");balance.className="fineprint";balance.style.color="#ffe2a0";balance.style.fontWeight="800";balance.textContent="Main Wallet: "+(m.walletBalanceBDT===null?"Needs review":"৳"+Number(m.walletBalanceBDT||0).toLocaleString("en-BD",{minimumFractionDigits:2,maximumFractionDigits:2}));
   const health=document.createElement("div");health.className="fineprint";health.style.color="#9ee5b5";health.style.fontWeight="800";health.textContent="Customer Health: "+Math.max(0,Math.min(100,Number(m.healthScore??100)||0))+"%";
    const status=document.createElement("div");status.className="fineprint";status.textContent="Status: "+(m.status||"unknown");
@@ -561,7 +560,7 @@ function renderMembers(){
   });
   const action=document.createElement("button");action.className="btn";action.type="button";action.textContent=m.status==="active"?"Deactivate":"Activate";
   action.addEventListener("click",async()=>{action.disabled=true;try{const next=m.status==="active"?"inactive":"active";await updateDoc(doc(db,"members",m.uid),{status:next,active:next==="active",updatedAt:serverTimestamp()});const code=String(m.referralCode||"").trim().toUpperCase();if(code){await setDoc(doc(db,"referralCodes",code),{code,active:next==="active",updatedAt:serverTimestamp()},{merge:true});}await writeActivity(next==="active"?"Activated member":"Deactivated member",m.email||m.uid);await loadMembers();await loadReferrals();await loadActivity();await loadAdminOverview();}catch(e){memberStatus.textContent="Status update failed: "+e.message;action.disabled=false;}});
-  info.append(name,email,phone,uid,firebaseUid,balance,health,status);actions.append(healthAdjust,adjust,resetPin,action);row.append(info,actions);memberList.appendChild(row);
+  info.append(name,email,phone,uid,balance,health,status);actions.append(healthAdjust,adjust,resetPin,action);row.append(info,actions);memberList.appendChild(row);
  });
 }
 async function loadMembers(){
