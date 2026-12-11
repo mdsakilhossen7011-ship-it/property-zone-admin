@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090b0f">
-<title>Prologis, Inc. (PLD) — Admin Panel</title>
+<title>Property Zone — Admin Panel</title>
 <style>
 :root{--bg:#080b10;--surface:#101722;--surface2:#182332;--line:#263447;--gold:#e0b968;--gold2:#ffe2a0;--muted:#91a0b3;--white:#f5f7fb;--green:#8ed7b0}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--white);font:14px/1.5 Inter,ui-sans-serif,system-ui,Arial}
@@ -45,12 +45,12 @@ button,input,textarea{font:inherit}.shell{min-height:100vh}.sidebar{position:fix
   <a href="#settings" onclick="activate(this)"><span class="ico">⚙</span>Website Settings</a>
   <a href="https://admin.prologisincpld.com/chat.html"><span class="ico">✉</span>Live Support Inbox ↗</a>
  </nav>
- <div class="sidebottom"><strong>◉ &nbsp; Prologis, Inc. (PLD)</strong><p>Admin workspace display name.</p></div>
+ <div class="sidebottom"><strong>◉ &nbsp; Property Zone</strong><p>Admin workspace display name.</p></div>
 </aside>
 <main class="main">
- <header class="topbar"><div class="topright"><button class="mobilemenu" onclick="toggleMenu()">☰</button><span class="crumb">Prologis, Inc. (PLD) &nbsp;/&nbsp; <b>Overview</b></span></div><div class="topright"><span class="livepill">● &nbsp; CONTROL PANEL</span><div class="avatar">A</div></div></header>
+ <header class="topbar"><div class="topright"><button class="mobilemenu" onclick="toggleMenu()">☰</button><span class="crumb">Property Zone &nbsp;/&nbsp; <b>Overview</b></span></div><div class="topright"><span class="livepill">● &nbsp; CONTROL PANEL</span><div class="avatar">A</div></div></header>
  <div class="content" id="overview">
-  <div class="welcome"><div><div class="eyebrow">PROLOGIS, INC. (PLD) / ADMINISTRATION</div><h1>Your command centre</h1><p>A sharper workspace for managing your property ecosystem.</p></div><div class="datechip">✦ &nbsp; ESTATE COMMAND · 01</div></div>
+  <div class="welcome"><div><div class="eyebrow">Property Zone / ADMINISTRATION</div><h1>Your command centre</h1><p>A sharper workspace for managing your property ecosystem.</p></div><div class="datechip">✦ &nbsp; ESTATE COMMAND · 01</div></div>
   <div class="setup"><div class="symbol">✓</div><div><strong>Secure admin workspace</strong><p>Admin access is verified with Firebase Authentication and the Firestore admin role. Live records and publishing controls load after successful verification.</p></div></div>
   <div class="stats">
    <div class="stat"><div class="stathead">TOTAL MEMBERS <span class="staticon">♙</span></div><div class="statvalue" id="adminTotalMembers">—</div><div class="statfoot">Registered member accounts</div></div>
@@ -213,7 +213,7 @@ button,input,textarea{font:inherit}.shell{min-height:100vh}.sidebar{position:fix
    </section>
    <section class="panel" id="activity"><div class="eyebrow">SYSTEM MONITOR</div><h2>System pulse</h2><p class="desc">Connection and activity overview</p><div class="quicklist" id="activityList"><div class="activityempty">Loading admin activity…</div></div><p class="fineprint" id="activityStatus" role="status">Admin actions are recorded here.</p><div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn" id="refreshActivity" type="button">Refresh Activity</button></div></section>
   </div>
-  <footer>PROLOGIS, INC. (PLD) · ADMIN PANEL &nbsp;—&nbsp; Access is protected by Firebase Authentication and Firestore admin-role verification.</footer>
+  <footer>Property Zone · ADMIN PANEL &nbsp;—&nbsp; Access is protected by Firebase Authentication and Firestore admin-role verification.</footer>
  </div>
 </main>
 </div>
@@ -264,7 +264,7 @@ body:not(.admin-authorized) .sidebar,body:not(.admin-authorized) .main{visibilit
 </style>
 <div id="adminLoginGate">
  <form class="loginbox" id="adminLoginForm">
-  <div class="loginbrand">PROLOGIS, INC. (PLD) · ADMIN</div>
+  <div class="loginbrand">Property Zone · ADMIN</div>
   <h1>Admin sign in</h1>
   <p>Sign in with your authorized administrator account.</p>
   <label for="adminEmail">ADMIN EMAIL</label>
