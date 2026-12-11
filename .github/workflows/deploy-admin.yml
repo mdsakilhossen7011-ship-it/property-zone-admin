@@ -18,14 +18,20 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Check out repository
         uses: actions/checkout@v4
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+      - name: Prepare public site files only
+        run: |
+          mkdir -p _site/mystery-box _site/support
+          cp CNAME index.html chat.html property.html wallet-admin.html _site/
+          cp mystery-box/index.html _site/mystery-box/
+          cp support/index.html _site/support/
       - name: Upload site files
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
 
   deploy:
     environment:
