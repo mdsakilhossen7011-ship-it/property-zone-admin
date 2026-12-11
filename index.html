@@ -438,7 +438,7 @@ async function loadCommunicationInbox(){await Promise.all([renderInboxCollection
 
 document.getElementById("refreshEnquiries").addEventListener("click",loadCommunicationInbox);document.getElementById("refreshSupport").addEventListener("click",loadCommunicationInbox);document.getElementById("refreshSubmissions").addEventListener("click",loadCommunicationInbox);
 function offerField(id){return document.getElementById(id).value.trim();}
-function safeOfferUrl(value){if(!value)return "";const u=new URL(value);if(!["https:","http:"].includes(u.protocol))throw new Error("শুধু http বা https লিংক ব্যবহার করো।");return u.href;}
+function safeOfferUrl(value,kind="link"){if(!value)return "";let u;try{u=new URL(value);}catch(e){throw new Error("সঠিক URL দিতে হবে।");}if(u.protocol!=="https:")throw new Error("নিরাপত্তার জন্য শুধু HTTPS লিংক ব্যবহার করা যাবে।");if(kind==="image")return u.href;const host=u.hostname.toLowerCase();const allowed=["prologisincpld.com","facebook.com","instagram.com","youtube.com","youtu.be","t.me","telegram.me","wa.me","chat.whatsapp.com"];if(!allowed.some(d=>host===d||host.endsWith("."+d)))throw new Error("এই অফার লিংকের ওয়েবসাইট অনুমোদিত নয়। শুধু নিজস্ব সাইট বা পরিচিত সামাজিক মাধ্যমের লিংক ব্যবহার করো।");return u.href;}
 let editingOfferId=null;
 function clearOfferForm(){["offerTitle","offerImage","offerButtonText","offerDescription","offerButtonUrl"].forEach(id=>document.getElementById(id).value="");editingOfferId=null;document.getElementById("saveOfferDraft").textContent="Save as Draft";document.getElementById("publishOffer").textContent="Publish Offer";}
 function offerStatusText(text,isError=false){offerStatus.textContent=text;offerStatus.style.color=isError?"#ffaaa5":"#91d7ad";}
@@ -467,7 +467,7 @@ async function saveOffer(status){
  const title=offerField("offerTitle"),description=offerField("offerDescription");
  if(!title||!description){offerStatusText("Title এবং offer details দিতে হবে।",true);return;}
  let imageUrl="",buttonUrl="";
- try{imageUrl=safeOfferUrl(offerField("offerImage"));buttonUrl=safeOfferUrl(offerField("offerButtonUrl"));}catch(e){offerStatusText(e.message,true);return;}
+ try{imageUrl=safeOfferUrl(offerField("offerImage"),"image");buttonUrl=safeOfferUrl(offerField("offerButtonUrl"),"link");}catch(e){offerStatusText(e.message,true);return;}
  const button=document.getElementById(status==="published"?"publishOffer":"saveOfferDraft");
  button.disabled=true;button.textContent="Saving…";
  try{
